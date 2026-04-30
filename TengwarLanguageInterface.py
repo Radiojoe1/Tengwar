@@ -1,5 +1,5 @@
 import random
-from AlphabetAverages import Alphabet
+from Alphabet import Alphabet
 
 
 class LanguageInterface:
@@ -11,9 +11,11 @@ class LanguageInterface:
             for x in self.alphabet.getAlphaChr()
         }
 
-    
+        
     def dumpLanuage(self):
-        print(self._language)
+        print("Language pools:")
+        for k, v in self._language.items():
+            print(k, "->", v)
 
 
     @staticmethod
@@ -104,12 +106,26 @@ class LanguageInterface:
 
         return counts
 
-    def toLanguage(self, cmapDict, seed=-1):
+    def toLanguage(self, cmapDict=None, seed=-1, mode="font", pua_start=0xE000, pua_end=0xF8FF):
         rng = random.Random(seed) if seed != -1 else random.Random()
 
-        safe_input_list = self._safe_cmap_keys(cmapDict)
+        # --- choose symbol source ---
+        if mode == "font":
+            if cmapDict is None:
+                raise ValueError("cmapDict required for font mode")
+            safe_input_list = self._safe_cmap_keys(cmapDict)
+        elif mode == "pua":
+            safe_input_list = [
+                cp for cp in range(pua_start, pua_end + 1)
+                if self.is_safe_char(chr(cp))
+            ]
+
+        else:
+            raise ValueError(f"Unknown mode: {mode}")
+
         rng.shuffle(safe_input_list)
 
+        # --- allocate pools ---
         weights = self.alphabet.alphabet
         counts = self.weights_to_counts(
             weights,

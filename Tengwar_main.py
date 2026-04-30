@@ -33,9 +33,11 @@ def apply_patch_to_best_cmap(cmap: dict[int, str], patch: dict[int, str]) -> dic
 
 def apply_patch_to_font_tables(font, patch: dict[int, str]) -> None:
     for table in font["cmap"].tables:
+        if not table.isUnicode():
+            continue
+
         for codepoint, glyph_name in patch.items():
-            if codepoint in table.cmap:
-                table.cmap[codepoint] = glyph_name
+            table.cmap[codepoint] = glyph_name
 
 from fontTools.ttLib import TTFont
 
@@ -65,9 +67,17 @@ def main():
         print("No encryptable characters supported by this font.")
         return
 
-    # --- Build language mapping ---
+    # --- Build language mapping (random from font or from the PUA) ---
+    mode = input("Pool source? [font/pua]: ").strip().lower()
+    if mode not in {"font", "pua"}:
+        mode = "font"
+
     encoded = LanguageInterface(supported)
-    encoded.toLanguage(cmap)
+
+    if mode == "font":
+        encoded.toLanguage(cmap, mode="font")
+    else:
+        encoded.toLanguage(mode="pua")
 
     # --- Patch font ---
     fontPatch = encoded.build_cmap_patch(cmap)
